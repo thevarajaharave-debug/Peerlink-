@@ -1,0 +1,33 @@
+name: Publish verified Peerlink 4.90 APK
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-490.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify original APK
+        run: |
+          set -euo pipefail
+          cat .apk-transfer/part-* > Peerlink-4.90-audio-local.apk
+          echo '09bed07dfcfa9907815d912ed378a74c8f4682e966cbaddd622c87071017be44  Peerlink-4.90-audio-local.apk' > Peerlink-4.90-audio-local.apk.sha256
+          sha256sum -c Peerlink-4.90-audio-local.apk.sha256
+      - name: Publish public APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v4.90-audio-local-c028506 Peerlink-4.90-audio-local.apk Peerlink-4.90-audio-local.apk.sha256 --target "$GITHUB_SHA" --title "Peerlink 4.90 - Audio local" --notes "Version de test : audio local authentifié, dépendance Bluetooth réduite. Installer sur les deux téléphones."
+      - name: Keep only APK distribution files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r .apk-transfer
+          git add Peerlink-4.90-audio-local.apk Peerlink-4.90-audio-local.apk.sha256
+          printf '# Peerlink — téléchargements Android\n\n[Télécharger Peerlink 4.90 (APK)](https://github.com/thevarajaharave-debug/Peerlink-/releases/download/v4.90-audio-local-c028506/Peerlink-4.90-audio-local.apk)\n\nLe code source reste privé.\n' > README.md
+          git add README.md
+          git commit -m 'Keep verified 4.90 APK and remove temporary transfer parts'
+          git push origin HEAD:main
