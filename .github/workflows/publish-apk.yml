@@ -1,0 +1,33 @@
+name: Publish verified Peerlink APK
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-apk.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify original APK
+        run: |
+          set -euo pipefail
+          cat .apk-transfer/part-* > Peerlink-4.87-wifi-busy.apk
+          echo '9c5a2a14c692b758ad31f3c9536ade2f2f133a0a7d8652f24d577b383c4acc3b  Peerlink-4.87-wifi-busy.apk' > Peerlink-4.87-wifi-busy.apk.sha256
+          sha256sum -c Peerlink-4.87-wifi-busy.apk.sha256
+      - name: Publish public APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v4.87-wifi-busy-e3089a8 Peerlink-4.87-wifi-busy.apk Peerlink-4.87-wifi-busy.apk.sha256 --target "$GITHUB_SHA" --title "Peerlink 4.87 - Wi-Fi Direct" --notes "Version de test : correction de la signalisation des appels et de la récupération des groupes Wi-Fi Direct. Installer sur les deux téléphones."
+      - name: Keep only APK distribution files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r .apk-transfer
+          git add Peerlink-4.87-wifi-busy.apk Peerlink-4.87-wifi-busy.apk.sha256
+          printf '# Peerlink — téléchargements Android\n\n[Télécharger Peerlink 4.87 (APK)](https://github.com/thevarajaharave-debug/Peerlink-/releases/download/v4.87-wifi-busy-e3089a8/Peerlink-4.87-wifi-busy.apk)\n\nLe code source reste privé.\n' > README.md
+          git add README.md
+          git commit -m 'Keep verified APK and remove temporary transfer parts'
+          git push origin HEAD:main
