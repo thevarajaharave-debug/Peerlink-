@@ -1,0 +1,33 @@
+name: Publish verified Peerlink 4.92 APK
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-492.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify original APK
+        run: |
+          set -euo pipefail
+          cat .apk-transfer-492/part-* > Peerlink-4.92-local-video.apk
+          echo '1894bacce94e94b59de20d82f7a8ccab0f64db9a31b532715d47bbb2de8fdd6a  Peerlink-4.92-local-video.apk' > Peerlink-4.92-local-video.apk.sha256
+          sha256sum -c Peerlink-4.92-local-video.apk.sha256
+      - name: Publish public APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v4.92-local-video-ae203bc Peerlink-4.92-local-video.apk Peerlink-4.92-local-video.apk.sha256 --target "$GITHUB_SHA" --title "Peerlink 4.92 - Audio & Video Local" --notes "Version bêta Android signée : vidéo Wi-Fi Direct, qualité adaptative, priorité audio. Tests sur appareils réels à effectuer."
+      - name: Keep only APK distribution files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r .apk-transfer-492
+          git add Peerlink-4.92-local-video.apk Peerlink-4.92-local-video.apk.sha256
+          printf '# Peerlink — téléchargements Android\n\n[Télécharger Peerlink 4.92 (APK)](https://github.com/thevarajaharave-debug/Peerlink-/releases/download/v4.92-local-video-ae203bc/Peerlink-4.92-local-video.apk)\n\n[Version précédente 4.91 (APK)](https://github.com/thevarajaharave-debug/Peerlink-/releases/download/v4.91-wifi-local-2c98ee1/Peerlink-4.91-wifi-local.apk)\n\nLe code source reste privé.\n' > README.md
+          git add README.md
+          git commit -m 'Keep verified 4.92 APK and remove temporary transfer parts'
+          git push origin HEAD:main
