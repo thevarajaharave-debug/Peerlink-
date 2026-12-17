@@ -1,0 +1,33 @@
+name: Publish verified Peerlink 4.89 APK
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/publish-489.yml]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble and verify original APK
+        run: |
+          set -euo pipefail
+          cat .apk-transfer/part-* > Peerlink-4.89-wifi-local.apk
+          echo '8597543a0f13fadb4fa5b9a3495594b88e56ec445c39e54c8e7603d0e5b3ac68  Peerlink-4.89-wifi-local.apk' > Peerlink-4.89-wifi-local.apk.sha256
+          sha256sum -c Peerlink-4.89-wifi-local.apk.sha256
+      - name: Publish public APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v4.89-wifi-local-da1c4e4 Peerlink-4.89-wifi-local.apk Peerlink-4.89-wifi-local.apk.sha256 --target "$GITHUB_SHA" --title "Peerlink 4.89 - Wi-Fi local" --notes "Version de test : point d’accès local temporaire, sonnerie Bluetooth, sans groupe Wi-Fi Direct ni Internet. Installer sur les deux téléphones."
+      - name: Keep only APK distribution files
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -r .apk-transfer
+          git add Peerlink-4.89-wifi-local.apk Peerlink-4.89-wifi-local.apk.sha256
+          printf '# Peerlink — téléchargements Android\n\n[Télécharger Peerlink 4.89 (APK)](https://github.com/thevarajaharave-debug/Peerlink-/releases/download/v4.89-wifi-local-da1c4e4/Peerlink-4.89-wifi-local.apk)\n\nLe code source reste privé.\n' > README.md
+          git add README.md
+          git commit -m 'Keep verified 4.89 APK and remove temporary transfer parts'
+          git push origin HEAD:main
